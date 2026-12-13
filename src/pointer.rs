@@ -52,3 +52,34 @@ fn step<'a>(current: &'a Json, token: &str) -> Result<&'a Json, PointerError> {
         other => Err(PointerError::TypeMismatch(other.kind())),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::json::parse;
+
+    fn document() -> Json {
+        parse(r#"{"items":[{"name":"web-01"}],"ssh":{"port":22}}"#).unwrap()
+    }
+
+    #[test]
+    fn empty_pointer_returns_root() {
+        let doc = document();
+        let tokens = tokenize("").unwrap();
+        assert_eq!(resolve(&doc, &tokens).unwrap(), &doc);
+    }
+
+    #[test]
+    fn walks_objects_and_arrays() {
+        let doc = document();
+        let tokens = tokenize("/items/0/name").unwrap();
+        assert_eq!(resolve(&doc, &tokens).unwrap(), &Json::String("web-01".to_string()));
+    }
+
+    #[test]
+    fn reports_out_of_bounds_indexes() {
+        let doc = document();
+        let tokens = tokenize("/items/3").unwrap();
+        assert_eq!(resolve(&doc, &tokens), Err(PointerError::IndexOutOfBounds(3)));
+    }
+}

@@ -82,4 +82,15 @@ mod tests {
         let tokens = tokenize("/items/3").unwrap();
         assert_eq!(resolve(&doc, &tokens), Err(PointerError::IndexOutOfBounds(3)));
     }
+
+    #[test]
+    fn unescapes_tilde_tokens() {
+        let tokens = tokenize("/ssh~1port/name~0tag").unwrap();
+        assert_eq!(tokens, vec!["ssh/port".to_string(), "name~tag".to_string()]);
+    }
+
+    #[test]
+    fn rejects_pointers_without_slash() {
+        assert_eq!(tokenize("items"), Err(PointerError::InvalidPointer("items".to_string())));
+    }
 }
